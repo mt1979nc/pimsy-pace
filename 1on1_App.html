@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>1:1 Record — Implementation Team</title>
+<style>
+  :root{
+    --navy-950:#0f1f3d;
+    --navy-900:#152a52;
+    --navy-800:#1f3864;
+    --navy-700:#2c4a80;
+    --navy-100:#e8edf6;
+    --navy-50:#f4f6fb;
+    --paper:#fbfaf7;
+    --ink:#1b1f27;
+    --ink-soft:#5b6472;
+    --line:#dde2ea;
+    --amber:#c98a2c;
+    --amber-bg:#fdf2d0;
+    --green:#3f7a4f;
+    --green-bg:#e6f1e6;
+    --red:#b23b3b;
+    --red-bg:#fbe5e5;
+    --radius:10px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--navy-50);color:var(--ink);}
+  body{padding:0 0 80px 0;}
+
+  .topbar{
+    background:linear-gradient(180deg, var(--navy-900), var(--navy-800));
+    color:#fff;
+    padding:28px 32px 24px;
+    position:relative;
+    overflow:hidden;
+  }
+  .topbar::after{
+    content:"";
+    position:absolute; right:-60px; top:-60px;
+    width:220px; height:220px; border-radius:50%;
+    background:radial-gradient(circle, rgba(255,255,255,0.08), transparent 70%);
+  }
+  .eyebrow{
+    text-transform:uppercase; letter-spacing:.14em; font-size:11px;
+    color:#a9bbdd; font-weight:600; margin-bottom:6px;
+  }
+  .topbar h1{margin:0; font-size:26px; font-weight:650; letter-spacing:-0.01em;}
+  .topbar p{margin:6px 0 0; font-size:13.5px; color:#c3cee5; max-width:640px; line-height:1.5;}
+
+  .wrap{max-width:1180px; margin:0 auto; padding:0 32px;}
+  .layout{
+    display:grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap:22px;
+    margin-top:-14px;
+  }
+  @media (max-width: 980px){
+    .layout{grid-template-columns:1fr;}
+  }
+
+  .card{
+    background:var(--paper);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:20px 22px;
+    margin-bottom:18px;
+    box-shadow:0 1px 2px rgba(15,31,61,0.04);
+  }
+  .card h2{
+    font-size:14px; margin:0 0 4px; color:var(--navy-800);
+    display:flex; align-items:center; gap:8px;
+  }
+  .card h2 .num{
+    display:inline-flex; align-items:center; justify-content:center;
+    width:19px; height:19px; border-radius:5px;
+    background:var(--navy-800); color:#fff; font-size:11px; font-weight:700;
+  }
+  .card .hint{font-size:12px; color:var(--ink-soft); margin:0 0 14px;}
+
+  label{
+    display:block; font-size:12px; font-weight:600; color:var(--navy-800);
+    margin-bottom:4px; margin-top:12px;
+  }
+  label:first-of-type{margin-top:0;}
+  label .tag{
+    font-weight:500; color:var(--ink-soft); text-transform:none;
+    letter-spacing:0; margin-left:4px;
+  }
+  input[type=text], input[type=email], input[type=date], textarea, select{
+    width:100%; padding:8px 10px; font-size:13.5px;
+    border:1px solid var(--line); border-radius:7px; background:#fff;
+    color:var(--ink); font-family:inherit;
+  }
+  input[readonly].locked{
+    background:var(--navy-50); color:var(--ink-soft); cursor:not-allowed;
+  }
+  textarea{resize:vertical; min-height:56px; line-height:1.45;}
+  input:focus, textarea:focus, select:focus{
+    outline:2px solid var(--navy-700); outline-offset:1px; border-color:var(--navy-700);
+  }
+  .row2{display:grid; grid-template-columns:1fr 1fr; gap:12px;}
+
+  .visibility-badge{
+    display:inline-flex; align-items:center; gap:5px;
+    font-size:10.5px; font-weight:700; letter-spacing:.03em; text-transform:uppercase;
+    padding:2px 8px; border-radius:20px; margin-left:8px; vertical-align:middle;
+  }
+  .v-shared{background:var(--green-bg); color:var(--green);}
+  .v-private{background:var(--red-bg); color:var(--red);}
+
+  .dyn-table{width:100%; border-collapse:collapse; margin-top:6px;}
+  .dyn-table th{
+    text-align:left; font-size:10.5px; text-transform:uppercase; letter-spacing:.04em;
+    color:var(--ink-soft); padding:0 8px 6px 0; font-weight:700;
+  }
+  .dyn-table td{padding:4px 8px 4px 0; vertical-align:top;}
+  .dyn-table input, .dyn-table select{font-size:13px; padding:6px 8px;}
+  .rm-row{
+    background:none; border:none; color:var(--red); cursor:pointer;
+    font-size:16px; line-height:1; padding:6px; border-radius:6px;
+  }
+  .rm-row:hover{background:var(--red-bg);}
+  .add-row{
+    margin-top:8px; background:var(--navy-100); color:var(--navy-800);
+    border:1px dashed var(--navy-700); border-radius:7px;
+    padding:6px 12px; font-size:12.5px; font-weight:600; cursor:pointer;
+  }
+  .add-row:hover{background:#dfe7f5;}
+
+  .confidential{
+    background:#fff8f8; border:1px solid #f0d6d6;
+  }
+  .confidential h2{color:var(--red);}
+
+  .actions{
+    position:sticky; bottom:0; left:0; right:0;
+    background:linear-gradient(0deg, var(--navy-50) 60%, rgba(244,246,251,0));
+    padding:18px 0 4px;
+    display:flex; gap:10px; flex-wrap:wrap;
+  }
+  .btn{
+    border:none; border-radius:8px; padding:11px 18px; font-size:13.5px; font-weight:650;
+    cursor:pointer; display:inline-flex; align-items:center; gap:7px;
+  }
+  .btn-primary{background:var(--navy-800); color:#fff;}
+  .btn-primary:hover{background:var(--navy-900);}
+  .btn-ghost{background:#fff; color:var(--navy-800); border:1px solid var(--line);}
+  .btn-ghost:hover{background:var(--navy-100);}
+  .btn:disabled{opacity:.45; cursor:not-allowed;}
+
+  /* Preview column */
+  .preview-sticky{position:sticky; top:18px;}
+  .preview-card{
+    background:#fff; border:1px solid var(--line); border-radius:var(--radius);
+    overflow:hidden;
+  }
+  .preview-head{
+    background:var(--navy-800); color:#fff; padding:16px 20px;
+  }
+  .preview-head .eyebrow{color:#a9bbdd; margin-bottom:3px;}
+  .preview-head h3{margin:0; font-size:16px; font-weight:650;}
+  .preview-head p{margin:4px 0 0; font-size:12px; color:#c3cee5;}
+  .preview-body{padding:18px 20px; font-size:13px; line-height:1.55; max-height:560px; overflow-y:auto;}
+  .preview-body h4{
+    font-size:11px; text-transform:uppercase; letter-spacing:.05em;
+    color:var(--navy-800); border-bottom:1px solid var(--line);
+    padding-bottom:5px; margin:18px 0 8px;
+  }
+  .preview-body h4:first-child{margin-top:0;}
+  .preview-body .empty{color:var(--ink-soft); font-style:italic; font-size:12.5px;}
+  .preview-table{width:100%; border-collapse:collapse; font-size:12.5px; margin-bottom:6px;}
+  .preview-table td, .preview-table th{
+    border:1px solid var(--line); padding:6px 8px; text-align:left; vertical-align:top;
+  }
+  .preview-table th{background:var(--navy-50); font-size:10.5px; text-transform:uppercase; color:var(--ink-soft);}
+  .risk-chip{
+    display:inline-block; padding:1px 7px; border-radius:20px; font-size:11px; font-weight:700;
+  }
+  .risk-red{background:var(--red-bg); color:var(--red);}
+  .risk-amber{background:var(--amber-bg); color:var(--amber);}
+  .risk-green{background:var(--green-bg); color:var(--green);}
+  .risk-none{background:var(--navy-100); color:var(--navy-800);}
+
+  .excluded-note{
+    margin-top:16px; padding:10px 12px; background:var(--navy-50);
+    border:1px dashed var(--line); border-radius:8px; font-size:11.5px; color:var(--ink-soft);
+  }
+
+  .toast{
+    position:fixed; bottom:20px; left:50%; transform:translateX(-50%);
+    background:var(--navy-900); color:#fff; padding:10px 18px; border-radius:8px;
+    font-size:13px; box-shadow:0 6px 20px rgba(0,0,0,0.2);
+    opacity:0; pointer-events:none; transition:opacity .2s ease, transform .2s ease;
+    z-index:50;
+  }
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(-4px);}
+
+  /* Saved records */
+  .records-card{
+    background:var(--paper); border:1px solid var(--line); border-radius:var(--radius);
+    padding:16px 20px; margin:16px 0 6px;
+  }
+  .records-head{display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;}
+  .records-head h2{font-size:14px; margin:0; color:var(--navy-800); display:flex; align-items:center; gap:8px;}
+  .records-head input{max-width:220px; padding:7px 10px; font-size:12.5px; border:1px solid var(--line); border-radius:7px;}
+  .records-list{margin-top:12px; max-height:220px; overflow-y:auto;}
+  .record-item{
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    padding:9px 10px; border-radius:7px; border:1px solid var(--line);
+    background:#fff; margin-bottom:6px; font-size:12.5px;
+  }
+  .record-item .who{font-weight:650; color:var(--ink);}
+  .record-item .meta{color:var(--ink-soft); font-size:11.5px; margin-top:1px;}
+  .record-actions{display:flex; gap:6px; flex-shrink:0;}
+  .btn-tiny{
+    border:1px solid var(--line); background:#fff; color:var(--navy-800);
+    border-radius:6px; padding:5px 10px; font-size:11.5px; font-weight:600; cursor:pointer;
+  }
+  .btn-tiny:hover{background:var(--navy-100);}
+  .btn-tiny.danger{color:var(--red); border-color:#f0d6d6;}
+  .btn-tiny.danger:hover{background:var(--red-bg);}
+  .records-empty{color:var(--ink-soft); font-size:12.5px; font-style:italic; padding:6px 2px;}
+
+  ::-webkit-scrollbar{width:8px;}
+  ::-webkit-scrollbar-thumb{background:#c7d0e0; border-radius:8px;}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="wrap">
+    <div class="eyebrow">Implementation Team</div>
+    <h1>1:1 Meeting Record</h1>
+    <p>Fill this out during or after a 1:1. Everything under <strong>Manager-only</strong> stays private — only the sections you mark as shared go into the email sent to the employee.</p>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <div class="records-card">
+    <div class="records-head">
+      <h2>🗂 Saved records <span id="recordCount" style="font-weight:500; color:var(--ink-soft);"></span></h2>
+      <input type="text" id="recordFilter" placeholder="Filter by employee name…" oninput="renderRecordsList()" />
+    </div>
+    <div class="records-list" id="recordsList">
+      <div class="records-empty">Loading saved records…</div>
+    </div>
+    <div style="margin-top:12px; padding-top:12px; border-top:1px dashed var(--line); display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+      <label class="btn-tiny" style="cursor:pointer;" for="uploadPrevWeek">📤 Upload previous week's file</label>
+      <input type="file" id="uploadPrevWeek" accept="application/json,.json" style="display:none" onchange="handleUploadPrevWeek(event)" />
+      <span style="font-size:11.5px; color:var(--ink-soft);">Carries the account list forward and turns last week's action items into this week's follow-ups.</span>
+    </div>
+  </div>
+
+  <div class="layout">
+
+    <!-- LEFT: FORM -->
+    <div>
+
+      <div class="card">
+        <h2><span class="num">1</span>Meeting details</h2>
+        <div class="row2">
+          <div>
+            <label>Team member</label>
+            <select id="employeeName">
+              <option value="">Select team member…</option>
+              <option value="Jeremy Reals">Jeremy Reals</option>
+              <option value="Danielle Piper">Danielle Piper</option>
+              <option value="Morgan Davis">Morgan Davis</option>
+            </select>
+          </div>
+          <div>
+            <label>Employee email</label>
+            <select id="employeeEmail">
+              <option value="">Select email…</option>
+              <option value="jeremy@pimsyehr.com">jeremy@pimsyehr.com</option>
+              <option value="danielle@pimsyehr.com">danielle@pimsyehr.com</option>
+              <option value="morgan@pimsyehr.com">morgan@pimsyehr.com</option>
+            </select>
+          </div>
+        </div>
+        <div class="row2">
+          <div>
+            <label>Manager</label>
+            <input type="text" id="managerName" class="locked" value="Alex" readonly />
+          </div>
+          <div>
+            <label>Date</label>
+            <input type="date" id="meetingDate" />
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2><span class="num">2</span>Prior action items — follow-up<span class="visibility-badge v-shared">Shared</span></h2>
+        <p class="hint">Status on commitments from the last 1:1.</p>
+        <table class="dyn-table" id="priorTable">
+          <thead><tr><th style="width:42%">Action item</th><th style="width:22%">Owner</th><th style="width:22%">Status</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <button class="add-row" onclick="addPriorRow()">+ Add item</button>
+      </div>
+
+      <div class="card">
+        <h2><span class="num">3</span>Active account review<span class="visibility-badge v-shared">Shared</span></h2>
+        <p class="hint">Pull directly from PRISM — account, next step, and current risk flag.</p>
+        <table class="dyn-table" id="accountTable">
+          <thead><tr><th style="width:22%">Account</th><th style="width:34%">Status / next step</th><th style="width:16%">Risk</th><th style="width:22%">Notes</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <button class="add-row" onclick="addAccountRow()">+ Add account</button>
+      </div>
+
+      <div class="card">
+        <h2><span class="num">4</span>Workload & capacity<span class="visibility-badge v-shared">Shared</span></h2>
+        <div class="row2">
+          <div>
+            <label>Current hrs/wk vs. cap</label>
+            <input type="text" id="capacityLine" placeholder="e.g. 16.7h / 28h cap" />
+          </div>
+          <div>
+            <label>Notes</label>
+            <input type="text" id="capacityNotes" placeholder="e.g. tracking healthy, no action needed" />
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2><span class="num">5</span>Performance discussion<span class="visibility-badge v-shared">Shared</span></h2>
+        <label>Strengths / wins since last 1:1</label>
+        <textarea id="strengths" placeholder="What went well?"></textarea>
+        <label>Areas for growth / coaching provided</label>
+        <textarea id="growth" placeholder="Frame as forward-looking coaching, not just critique."></textarea>
+      </div>
+
+      <div class="card">
+        <h2><span class="num">6</span>New action items & commitments<span class="visibility-badge v-shared">Shared</span></h2>
+        <table class="dyn-table" id="newActionTable">
+          <thead><tr><th style="width:46%">Action item</th><th style="width:24%">Owner</th><th style="width:24%">Due date</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <button class="add-row" onclick="addNewActionRow()">+ Add commitment</button>
+      </div>
+
+      <div class="card">
+        <h2><span class="num">7</span>Escalations / support needed<span class="visibility-badge v-shared">Shared</span></h2>
+        <textarea id="escalations" placeholder="Anything you're unblocking for them, or raising on their behalf."></textarea>
+      </div>
+
+      <div class="card confidential">
+        <h2><span class="num" style="background:var(--red)">8</span>Manager-only notes<span class="visibility-badge v-private">Private — never sent</span></h2>
+        <p class="hint">Confidential performance record. Excluded from the employee email automatically.</p>
+        <textarea id="managerNotes" style="min-height:90px" placeholder="Internal observations, pattern-tracking, context for future reviews..."></textarea>
+      </div>
+
+    </div>
+
+    <!-- RIGHT: LIVE PREVIEW -->
+    <div class="preview-sticky">
+      <div class="preview-card">
+        <div class="preview-head">
+          <div class="eyebrow">Employee-facing preview</div>
+          <h3 id="prevName">1:1 Summary</h3>
+          <p id="prevMeta">Fill in the form to build this automatically</p>
+        </div>
+        <div class="preview-body" id="previewBody">
+          <p class="empty">Nothing to show yet.</p>
+        </div>
+      </div>
+      <div class="excluded-note">🔒 Manager-only notes and internal team-comparison data are never included here or in the email — only the sections marked <strong>Shared</strong> on the left.</div>
+    </div>
+
+  </div>
+
+  <div class="actions">
+    <button class="btn btn-primary" onclick="saveRecord()">💾 Save record</button>
+    <button class="btn btn-ghost" onclick="exportRecord()">⬇ Export this record</button>
+    <button class="btn btn-primary" onclick="sendEmail()">✉ Open email to employee</button>
+    <button class="btn btn-ghost" onclick="copyOverview()">Copy overview text</button>
+    <button class="btn btn-ghost" onclick="window.print()">Print / save as PDF</button>
+    <button class="btn btn-ghost" onclick="newRecord()">+ New record</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// If running outside Claude.ai (e.g. deployed as a static site), window.storage
+// won't exist. This shim backs the same get/set/delete/list interface with the
+// browser's own localStorage, so every Save/Load/Delete call above keeps working
+// unchanged. Inside Claude.ai, the real window.storage is already defined by the
+// time this runs, so the guard below leaves it untouched.
+if (typeof window.storage === 'undefined') {
+  window.storage = {
+    async get(key){
+      const raw = localStorage.getItem(key);
+      if (raw === null) throw new Error('Key not found: ' + key);
+      return { key, value: raw, shared: false };
+    },
+    async set(key, value){
+      localStorage.setItem(key, value);
+      return { key, value, shared: false };
+    },
+    async delete(key){
+      const existed = localStorage.getItem(key) !== null;
+      localStorage.removeItem(key);
+      return { key, deleted: existed, shared: false };
+    },
+    async list(prefix){
+      const keys = Object.keys(localStorage).filter(k => !prefix || k.startsWith(prefix));
+      return { keys, prefix, shared: false };
+    }
+  };
+}
+
+const OWNER_BASE_OPTIONS = ['Alex','Marisa','Support','Kori Hale','RCM Team','Anna Stokes','Nathan Boyd (CEO)','Sales Team','Dev','External Vendor'];
+
+function ownerColType(existingValue){
+  const employee = document.getElementById('employeeName').value;
+  const opts = [];
+  if(employee) opts.push(employee);
+  opts.push(...OWNER_BASE_OPTIONS);
+  if(existingValue && !opts.includes(existingValue)) opts.push(existingValue);
+  return 'select:' + opts.join(',');
+}
+
+function addPriorRow(values){
+  const ownerVal = values ? values[1] : '';
+  addRow('priorTable', ['text', ownerColType(ownerVal), 'select:Not started,In progress,Done,Blocked'], values);
+}
+function addAccountRow(values){
+  addRow('accountTable', ['text','text','select:On track,Watch,At risk','text'], values);
+}
+function addNewActionRow(values){
+  const ownerVal = values ? values[1] : '';
+  addRow('newActionTable', ['text', ownerColType(ownerVal), 'text'], values);
+}
+
+function refreshOwnerDropdowns(){
+  ['priorTable','newActionTable'].forEach(tableId => {
+    const rows = document.querySelectorAll('#'+tableId+' tbody tr');
+    rows.forEach(tr => {
+      const ownerCell = tr.children[1];
+      const ownerSelect = ownerCell ? ownerCell.querySelector('select') : null;
+      if(!ownerSelect) return;
+      const current = ownerSelect.value;
+      const employee = document.getElementById('employeeName').value;
+      const opts = [];
+      if(employee) opts.push(employee);
+      opts.push(...OWNER_BASE_OPTIONS);
+      if(current && !opts.includes(current)) opts.push(current);
+      ownerSelect.innerHTML = '';
+      opts.forEach(o => {
+        const optEl = document.createElement('option');
+        optEl.value = o; optEl.textContent = o;
+        ownerSelect.appendChild(optEl);
+      });
+      if(current) ownerSelect.value = current;
+    });
+  });
+}
+
+function addRow(tableId, colTypes, values){
+  const tbody = document.querySelector('#'+tableId+' tbody');
+  const tr = document.createElement('tr');
+  colTypes.forEach((type, i) => {
+    const td = document.createElement('td');
+    if(type === 'text'){
+      const inp = document.createElement('input');
+      inp.type = 'text';
+      inp.value = (values && values[i]) ? values[i] : '';
+      inp.addEventListener('input', renderPreview);
+      td.appendChild(inp);
+    } else if(type.startsWith('select:')){
+      const sel = document.createElement('select');
+      type.slice(7).split(',').forEach(opt => {
+        const o = document.createElement('option');
+        o.value = opt; o.textContent = opt;
+        sel.appendChild(o);
+      });
+      if(values && values[i]) sel.value = values[i];
+      sel.addEventListener('change', renderPreview);
+      td.appendChild(sel);
+    }
+    tr.appendChild(td);
+  });
+  const rmTd = document.createElement('td');
+  const rmBtn = document.createElement('button');
+  rmBtn.className = 'rm-row';
+  rmBtn.textContent = '✕';
+  rmBtn.onclick = () => { tr.remove(); renderPreview(); };
+  rmTd.appendChild(rmBtn);
+  tr.appendChild(rmTd);
+  tbody.appendChild(tr);
+  renderPreview();
+}
+
+function readTable(tableId){
+  const rows = [...document.querySelectorAll('#'+tableId+' tbody tr')];
+  return rows.map(tr => [...tr.querySelectorAll('input,select')].map(el => el.value.trim()))
+             .filter(r => r.some(v => v.length > 0));
+}
+
+function riskChipHtml(val){
+  if(val === 'At risk') return '<span class="risk-chip risk-red">At risk</span>';
+  if(val === 'Watch') return '<span class="risk-chip risk-amber">Watch</span>';
+  if(val === 'On track') return '<span class="risk-chip risk-green">On track</span>';
+  return '<span class="risk-chip risk-none">—</span>';
+}
+
+function esc(s){
+  return (s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function buildOverview(){
+  const name = document.getElementById('employeeName').value.trim() || 'Team Member';
+  const manager = document.getElementById('managerName').value.trim() || 'Manager';
+  const dateRaw = document.getElementById('meetingDate').value;
+  const date = dateRaw ? new Date(dateRaw + 'T00:00:00').toLocaleDateString('en-US', {month:'long', day:'numeric', year:'numeric'}) : '(date not set)';
+
+  const prior = readTable('priorTable');
+  const accounts = readTable('accountTable');
+  const newActions = readTable('newActionTable');
+  const strengths = document.getElementById('strengths').value.trim();
+  const growth = document.getElementById('growth').value.trim();
+  const escalations = document.getElementById('escalations').value.trim();
+  const capLine = document.getElementById('capacityLine').value.trim();
+  const capNotes = document.getElementById('capacityNotes').value.trim();
+
+  return { name, manager, date, prior, accounts, newActions, strengths, growth, escalations, capLine, capNotes };
+}
+
+function renderPreview(){
+  const d = buildOverview();
+  document.getElementById('prevName').textContent = '1:1 Summary — ' + d.name;
+  document.getElementById('prevMeta').textContent = d.date + ' · with ' + d.manager;
+
+  let html = '';
+
+  if(d.prior.length){
+    html += '<h4>Follow-up on prior items</h4><table class="preview-table"><tr><th>Item</th><th>Status</th></tr>';
+    d.prior.forEach(r => html += `<tr><td>${esc(r[0])}</td><td>${esc(r[2]||r[1]||'')}</td></tr>`);
+    html += '</table>';
+  }
+
+  html += '<h4>Active accounts discussed</h4>';
+  if(d.accounts.length){
+    html += '<table class="preview-table"><tr><th>Account</th><th>Next step</th><th>Risk</th></tr>';
+    d.accounts.forEach(r => html += `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}${r[3] ? '<br><span style="color:var(--ink-soft)">'+esc(r[3])+'</span>' : ''}</td><td>${riskChipHtml(r[2])}</td></tr>`);
+    html += '</table>';
+  } else {
+    html += '<p class="empty">No accounts added yet.</p>';
+  }
+
+  if(d.capLine || d.capNotes){
+    html += '<h4>Workload & capacity</h4>';
+    html += `<p>${esc(d.capLine)}${d.capNotes ? ' — ' + esc(d.capNotes) : ''}</p>`;
+  }
+
+  html += '<h4>Strengths & wins</h4>';
+  html += d.strengths ? `<p>${esc(d.strengths).replace(/\n/g,'<br>')}</p>` : '<p class="empty">Not yet filled in.</p>';
+
+  html += '<h4>Growth areas & coaching</h4>';
+  html += d.growth ? `<p>${esc(d.growth).replace(/\n/g,'<br>')}</p>` : '<p class="empty">Not yet filled in.</p>';
+
+  if(d.newActions.length){
+    html += '<h4>Action items</h4><table class="preview-table"><tr><th>Item</th><th>Owner</th><th>Due</th></tr>';
+    d.newActions.forEach(r => html += `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`);
+    html += '</table>';
+  }
+
+  if(d.escalations){
+    html += '<h4>Escalations / support</h4>' + `<p>${esc(d.escalations).replace(/\n/g,'<br>')}</p>`;
+  }
+
+  document.getElementById('previewBody').innerHTML = html;
+}
+
+function buildPlainText(){
+  const d = buildOverview();
+  let t = `1:1 Summary — ${d.name}\n${d.date} · with ${d.manager}\n\n`;
+
+  if(d.prior.length){
+    t += `FOLLOW-UP ON PRIOR ITEMS\n`;
+    d.prior.forEach(r => t += `- ${r[0]}: ${r[2]||r[1]||''}\n`);
+    t += `\n`;
+  }
+
+  t += `ACTIVE ACCOUNTS DISCUSSED\n`;
+  if(d.accounts.length){
+    d.accounts.forEach(r => t += `- ${r[0]} [${r[2]||'—'}]: ${r[1]}${r[3] ? ' (' + r[3] + ')' : ''}\n`);
+  } else {
+    t += `(none listed)\n`;
+  }
+  t += `\n`;
+
+  if(d.capLine || d.capNotes){
+    t += `WORKLOAD & CAPACITY\n${d.capLine}${d.capNotes ? ' — ' + d.capNotes : ''}\n\n`;
+  }
+
+  t += `STRENGTHS & WINS\n${d.strengths || '(none noted)'}\n\n`;
+  t += `GROWTH AREAS & COACHING\n${d.growth || '(none noted)'}\n\n`;
+
+  if(d.newActions.length){
+    t += `ACTION ITEMS\n`;
+    d.newActions.forEach(r => t += `- ${r[0]} (Owner: ${r[1]||'—'}, Due: ${r[2]||'—'})\n`);
+    t += `\n`;
+  }
+
+  if(d.escalations){
+    t += `ESCALATIONS / SUPPORT\n${d.escalations}\n\n`;
+  }
+
+  t += `— Sent from the Implementation Team 1:1 record. Manager notes are kept internally and are not included above.`;
+  return t;
+}
+
+function showToast(msg){
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+function copyOverview(){
+  const text = buildPlainText();
+  navigator.clipboard.writeText(text).then(() => showToast('Overview copied to clipboard'))
+    .catch(() => showToast('Could not copy — select and copy manually'));
+}
+
+function sendEmail(){
+  const email = document.getElementById('employeeEmail').value.trim();
+  const name = document.getElementById('employeeName').value.trim() || 'Team Member';
+  const dateRaw = document.getElementById('meetingDate').value;
+  const dateLabel = dateRaw || 'your recent 1:1';
+  if(!email){
+    showToast("Add the employee's email first");
+    document.getElementById('employeeEmail').focus();
+    return;
+  }
+  const subject = `1:1 Summary — ${name} — ${dateLabel}`;
+  const body = buildPlainText();
+  const mailto = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  window.location.href = mailto;
+}
+
+// Wire up static field listeners
+const TEAM_EMAILS = {
+  'Jeremy Reals': 'jeremy@pimsyehr.com',
+  'Danielle Piper': 'danielle@pimsyehr.com',
+  'Morgan Davis': 'morgan@pimsyehr.com'
+};
+['strengths','growth','escalations','capacityLine','capacityNotes']
+  .forEach(id => document.getElementById(id).addEventListener('input', renderPreview));
+document.getElementById('employeeEmail').addEventListener('change', renderPreview);
+document.getElementById('meetingDate').addEventListener('input', renderPreview);
+document.getElementById('employeeName').addEventListener('change', () => {
+  const name = document.getElementById('employeeName').value;
+  const emailEl = document.getElementById('employeeEmail');
+  emailEl.value = TEAM_EMAILS[name] || '';
+  refreshOwnerDropdowns();
+  renderPreview();
+});
+
+// ---------- Export to file / upload previous week's file ----------
+
+function downloadJSON(filename, dataObj){
+  const blob = new Blob([JSON.stringify(dataObj, null, 2)], {type: 'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function exportRecord(){
+  const name = document.getElementById('employeeName').value.trim();
+  if(!name){
+    showToast('Add the employee name before exporting');
+    document.getElementById('employeeName').focus();
+    return;
+  }
+  const data = buildFullData();
+  const dateForFile = data.meetingDateRaw || 'undated';
+  downloadJSON(`1on1-${slugify(name)}-${dateForFile}.json`, data);
+  showToast('Record exported — save this file to carry forward next week');
+}
+
+function handleUploadPrevWeek(evt){
+  const file = evt.target.files && evt.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try{
+      const d = JSON.parse(reader.result);
+      applyPrevWeekCarryForward(d);
+      showToast(`Carried forward from ${d.name || 'the uploaded'} 1:1`);
+    }catch(err){
+      console.error('Upload parse error:', err);
+      showToast('Could not read that file — is it a 1:1 export from this app?');
+    }
+    evt.target.value = ''; // allow re-uploading the same file later
+  };
+  reader.onerror = () => showToast('Could not read that file');
+  reader.readAsText(file);
+}
+
+function applyPrevWeekCarryForward(d){
+  // Only fill identity fields if empty, so we never clobber a form already in progress
+  const nameEl = document.getElementById('employeeName');
+  const emailEl = document.getElementById('employeeEmail');
+  if(!nameEl.value.trim() && d.name) nameEl.value = d.name;
+  if(!emailEl.value.trim() && d.employeeEmail) emailEl.value = d.employeeEmail;
+  // Manager is locked to Alex — never overwritten
+  // Meeting date is intentionally left for the user to set — this is a new meeting
+
+  // Active accounts carry forward as this week's starting point
+  clearTable('accountTable');
+  const accts = d.accounts || [];
+  if(accts.length){
+    accts.forEach(r => addAccountRow(r));
+  } else {
+    addAccountRow();
+  }
+
+  // Last week's new action items become this week's prior action items to follow up on
+  clearTable('priorTable');
+  const prevActions = d.newActions || [];
+  if(prevActions.length){
+    prevActions.forEach(r => {
+      const item = r[0] || '';
+      const owner = r[1] || '';
+      const due = r[2] || '';
+      const label = due ? `${item} (due ${due})` : item;
+      addPriorRow([label, owner, 'Not started']);
+    });
+  } else {
+    addPriorRow();
+  }
+
+  renderPreview();
+}
+
+// ---------- Persistent storage: save / load / list / delete ----------
+
+function slugify(s){
+  return (s || 'unnamed').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || 'unnamed';
+}
+
+function clearTable(tableId){
+  document.querySelector('#'+tableId+' tbody').innerHTML = '';
+}
+
+function buildFullData(){
+  // Same as buildOverview(), plus the private manager-only fields, for saving only.
+  const base = buildOverview();
+  base.managerNotes = document.getElementById('managerNotes').value.trim();
+  base.employeeEmail = document.getElementById('employeeEmail').value.trim();
+  base.meetingDateRaw = document.getElementById('meetingDate').value;
+  base.savedAt = new Date().toISOString();
+  return base;
+}
+
+async function saveRecord(){
+  const name = document.getElementById('employeeName').value.trim();
+  if(!name){
+    showToast('Add the employee name before saving');
+    document.getElementById('employeeName').focus();
+    return;
+  }
+  const data = buildFullData();
+  const dateForKey = data.meetingDateRaw || 'undated';
+  const key = `oneonone:${slugify(name)}:${dateForKey}:${Date.now()}`;
+  try{
+    const result = await window.storage.set(key, JSON.stringify(data), false);
+    if(!result){
+      showToast('Save failed — please try again');
+      return;
+    }
+    showToast(`Saved — ${name}, ${data.date}`);
+    await renderRecordsList();
+  }catch(err){
+    console.error('Storage error:', err);
+    showToast('Save failed — please try again');
+  }
+}
+
+async function fetchAllRecordMetas(){
+  try{
+    const listResult = await window.storage.list('oneonone:', false);
+    const keys = (listResult && listResult.keys) ? listResult.keys : [];
+    const metas = [];
+    for(const key of keys){
+      try{
+        const got = await window.storage.get(key, false);
+        if(got && got.value){
+          const parsed = JSON.parse(got.value);
+          metas.push({ key, name: parsed.name || 'Unnamed', date: parsed.date || '(no date)', savedAt: parsed.savedAt || '' });
+        }
+      }catch(innerErr){
+        console.error('Could not read record', key, innerErr);
+      }
+    }
+    metas.sort((a,b) => (b.savedAt || '').localeCompare(a.savedAt || ''));
+    return metas;
+  }catch(err){
+    console.error('Storage list error:', err);
+    return null; // signals a load failure, distinct from an empty list
+  }
+}
+
+async function renderRecordsList(){
+  const container = document.getElementById('recordsList');
+  const countEl = document.getElementById('recordCount');
+  const filter = (document.getElementById('recordFilter').value || '').toLowerCase().trim();
+
+  const metas = await fetchAllRecordMetas();
+  if(metas === null){
+    container.innerHTML = '<div class="records-empty">Could not load saved records. Try refreshing.</div>';
+    countEl.textContent = '';
+    return;
+  }
+
+  const filtered = filter ? metas.filter(m => m.name.toLowerCase().includes(filter)) : metas;
+  countEl.textContent = metas.length ? `(${metas.length})` : '';
+
+  if(!filtered.length){
+    container.innerHTML = `<div class="records-empty">${metas.length ? 'No records match that filter.' : 'No saved records yet — fill out a 1:1 and click Save record.'}</div>`;
+    return;
+  }
+
+  container.innerHTML = '';
+  filtered.forEach(m => {
+    const savedLabel = m.savedAt ? new Date(m.savedAt).toLocaleString('en-US', {month:'short', day:'numeric', hour:'numeric', minute:'2-digit'}) : '';
+    const row = document.createElement('div');
+    row.className = 'record-item';
+    row.innerHTML = `
+      <div>
+        <div class="who">${esc(m.name)}</div>
+        <div class="meta">Meeting: ${esc(m.date)}${savedLabel ? ' · saved ' + esc(savedLabel) : ''}</div>
+      </div>
+      <div class="record-actions">
+        <button class="btn-tiny" data-action="load">Load</button>
+        <button class="btn-tiny danger" data-action="delete">Delete</button>
+      </div>`;
+    row.querySelector('[data-action="load"]').onclick = () => loadRecord(m.key);
+    row.querySelector('[data-action="delete"]').onclick = () => deleteRecordConfirm(m.key, m.name, m.date);
+    container.appendChild(row);
+  });
+}
+
+async function loadRecord(key){
+  try{
+    const got = await window.storage.get(key, false);
+    if(!got || !got.value){
+      showToast('Could not find that record');
+      return;
+    }
+    const d = JSON.parse(got.value);
+
+    document.getElementById('employeeName').value = d.name || '';
+    document.getElementById('employeeEmail').value = d.employeeEmail || '';
+    // Manager is locked to Alex — intentionally not overwritten on load
+    document.getElementById('meetingDate').value = d.meetingDateRaw || '';
+    document.getElementById('strengths').value = d.strengths || '';
+    document.getElementById('growth').value = d.growth || '';
+    document.getElementById('escalations').value = d.escalations || '';
+    document.getElementById('capacityLine').value = d.capLine || '';
+    document.getElementById('capacityNotes').value = d.capNotes || '';
+    document.getElementById('managerNotes').value = d.managerNotes || '';
+
+    clearTable('priorTable');
+    (d.prior || []).forEach(r => addPriorRow([r[0], r[1], r[2] || r[1]]));
+    if(!(d.prior || []).length) addPriorRow();
+
+    clearTable('accountTable');
+    (d.accounts || []).forEach(r => addAccountRow(r));
+    if(!(d.accounts || []).length) addAccountRow();
+
+    clearTable('newActionTable');
+    (d.newActions || []).forEach(r => addNewActionRow(r));
+    if(!(d.newActions || []).length) addNewActionRow();
+
+    renderPreview();
+    showToast(`Loaded — ${d.name}, ${d.date}`);
+    window.scrollTo({top:0, behavior:'smooth'});
+  }catch(err){
+    console.error('Load error:', err);
+    showToast('Could not load that record');
+  }
+}
+
+async function deleteRecordConfirm(key, name, date){
+  if(!confirm(`Delete the saved 1:1 for ${name} (${date})? This can't be undone.`)) return;
+  try{
+    await window.storage.delete(key, false);
+    showToast('Record deleted');
+    await renderRecordsList();
+  }catch(err){
+    console.error('Delete error:', err);
+    showToast('Could not delete — try again');
+  }
+}
+
+function newRecord(){
+  if(!confirm('Clear the form for a new 1:1? Anything unsaved will be lost.')) return;
+  document.getElementById('employeeName').value = '';
+  document.getElementById('employeeEmail').value = '';
+  document.getElementById('meetingDate').value = '';
+  document.getElementById('strengths').value = '';
+  document.getElementById('growth').value = '';
+  document.getElementById('escalations').value = '';
+  document.getElementById('capacityLine').value = '';
+  document.getElementById('capacityNotes').value = '';
+  document.getElementById('managerNotes').value = '';
+  clearTable('priorTable');
+  clearTable('accountTable');
+  clearTable('newActionTable');
+  addPriorRow();
+  addAccountRow();
+  addNewActionRow();
+  renderPreview();
+}
+
+// Seed with one empty row each so the form doesn't look broken on load
+addPriorRow();
+addAccountRow();
+addNewActionRow();
+
+renderPreview();
+renderRecordsList();
+</script>
+
+</body>
+</html>

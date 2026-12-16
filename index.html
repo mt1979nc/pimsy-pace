@@ -286,8 +286,8 @@
             <select id="employeeName">
               <option value="">Select team member…</option>
               <option value="Jeremy Reals">Jeremy Reals</option>
-              <option value="Danielle Piper">Danielle Piper</option>
               <option value="Morgan Davis">Morgan Davis</option>
+              <option value="Sam Balaz">Sam Balaz</option>
             </select>
           </div>
           <div>
@@ -295,8 +295,8 @@
             <select id="employeeEmail">
               <option value="">Select email…</option>
               <option value="jeremy@pimsyehr.com">jeremy@pimsyehr.com</option>
-              <option value="danielle@pimsyehr.com">danielle@pimsyehr.com</option>
               <option value="morgan@pimsyehr.com">morgan@pimsyehr.com</option>
+              <option value="sam@pimsyehr.com">sam@pimsyehr.com</option>
             </select>
           </div>
         </div>
@@ -667,20 +667,60 @@ function sendEmail(){
   window.location.href = mailto;
 }
 
-// Wire up static field listeners
+// Wire up static field listeners.
+// Active roster only. Emails follow firstname@pimsyehr.com.
 const TEAM_EMAILS = {
   'Jeremy Reals': 'jeremy@pimsyehr.com',
-  'Danielle Piper': 'danielle@pimsyehr.com',
-  'Morgan Davis': 'morgan@pimsyehr.com'
+  'Morgan Davis': 'morgan@pimsyehr.com',
+  'Sam Balaz': 'sam@pimsyehr.com'
 };
+// Hidden from the new-meeting dropdowns. Kept so a previously saved 1:1
+// (browser localStorage, not this file) can still show their name and email.
+const ARCHIVED_TEAM_EMAILS = {
+  'Danielle Piper': 'danielle@pimsyehr.com'
+};
+
+function optionExists(sel, value){
+  return [...sel.options].some(o => o.value === value);
+}
+
+function appendArchivedOption(sel, value, label){
+  const o = document.createElement('option');
+  o.value = value;
+  o.textContent = label || value;
+  o.dataset.archived = 'true';
+  sel.appendChild(o);
+}
+
+function stripArchivedOptions(){
+  document.querySelectorAll('#employeeName option[data-archived="true"], #employeeEmail option[data-archived="true"]').forEach(o => o.remove());
+}
+
+function ensureHistoricalMember(name, email){
+  stripArchivedOptions();
+  const nameSel = document.getElementById('employeeName');
+  const emailSel = document.getElementById('employeeEmail');
+  if(name && !optionExists(nameSel, name)){
+    appendArchivedOption(nameSel, name, name + ' (archived)');
+  }
+  const resolvedEmail = email || ARCHIVED_TEAM_EMAILS[name] || TEAM_EMAILS[name] || '';
+  if(resolvedEmail && !optionExists(emailSel, resolvedEmail)){
+    appendArchivedOption(emailSel, resolvedEmail);
+  }
+}
 ['strengths','growth','escalations','capacityLine','capacityNotes']
   .forEach(id => document.getElementById(id).addEventListener('input', renderPreview));
 document.getElementById('employeeEmail').addEventListener('change', renderPreview);
 document.getElementById('meetingDate').addEventListener('input', renderPreview);
 document.getElementById('employeeName').addEventListener('change', () => {
-  const name = document.getElementById('employeeName').value;
+  const nameSel = document.getElementById('employeeName');
+  const opt = nameSel.options[nameSel.selectedIndex];
+  if(!opt || opt.dataset.archived !== 'true') stripArchivedOptions();
+  const name = nameSel.value;
   const emailEl = document.getElementById('employeeEmail');
-  emailEl.value = TEAM_EMAILS[name] || '';
+  const mapped = TEAM_EMAILS[name] || ARCHIVED_TEAM_EMAILS[name] || '';
+  if(mapped && !optionExists(emailEl, mapped)) appendArchivedOption(emailEl, mapped);
+  emailEl.value = mapped;
   refreshOwnerDropdowns();
   renderPreview();
 });
@@ -734,8 +774,15 @@ function applyPrevWeekCarryForward(d){
   // Only fill identity fields if empty, so we never clobber a form already in progress
   const nameEl = document.getElementById('employeeName');
   const emailEl = document.getElementById('employeeEmail');
-  if(!nameEl.value.trim() && d.name) nameEl.value = d.name;
-  if(!emailEl.value.trim() && d.employeeEmail) emailEl.value = d.employeeEmail;
+  if(!nameEl.value.trim() && d.name){
+    ensureHistoricalMember(d.name, d.employeeEmail || '');
+    nameEl.value = d.name;
+  }
+  if(!emailEl.value.trim() && (d.employeeEmail || ARCHIVED_TEAM_EMAILS[d.name])){
+    const carriedEmail = d.employeeEmail || ARCHIVED_TEAM_EMAILS[d.name];
+    if(!optionExists(emailEl, carriedEmail)) appendArchivedOption(emailEl, carriedEmail);
+    emailEl.value = carriedEmail;
+  }
   // Manager is locked to Alex — never overwritten
   // Meeting date is intentionally left for the user to set — this is a new meeting
 
@@ -883,8 +930,9 @@ async function loadRecord(key){
     }
     const d = JSON.parse(got.value);
 
+    ensureHistoricalMember(d.name || '', d.employeeEmail || '');
     document.getElementById('employeeName').value = d.name || '';
-    document.getElementById('employeeEmail').value = d.employeeEmail || '';
+    document.getElementById('employeeEmail').value = d.employeeEmail || ARCHIVED_TEAM_EMAILS[d.name] || TEAM_EMAILS[d.name] || '';
     // Manager is locked to Alex — intentionally not overwritten on load
     document.getElementById('meetingDate').value = d.meetingDateRaw || '';
     document.getElementById('strengths').value = d.strengths || '';
@@ -929,6 +977,7 @@ async function deleteRecordConfirm(key, name, date){
 
 function newRecord(){
   if(!confirm('Clear the form for a new 1:1? Anything unsaved will be lost.')) return;
+  stripArchivedOptions();
   document.getElementById('employeeName').value = '';
   document.getElementById('employeeEmail').value = '';
   document.getElementById('meetingDate').value = '';
